@@ -203,6 +203,7 @@ public class CandidatoServiceImpl implements CandidatoService {
 
     private CandidatoResponse toResponse(CandidatoModel c) {
         return new CandidatoResponse(c.getIdUsuario(), c.getUsuario().getNome(),
-                c.getNumeroEleitoral(), c.getPartido().getSigla(), c.getCargo().getNome(), c.getEleicao().getId());
+                c.getNumeroEleitoral(), c.getPartido().getSigla(), c.getCargo().getNome(), c.getEleicao().getId(),
+                c.getUsuario().getCpf(), c.getUsuario().getUsername(), c.getPartido().getId(), c.getCargo().getId());
     }
 }

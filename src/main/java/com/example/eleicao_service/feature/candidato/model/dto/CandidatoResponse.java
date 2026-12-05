@@ -6,5 +6,9 @@ public record CandidatoResponse(
         Integer numeroEleitoral,
         String partidoSigla,
         String cargoNome,
-        Long idEleicao
+        Long idEleicao,
+        String cpf,
+        String username,
+        Long idPartido,
+        Long idCargo
 ) {}
