@@ -1,8 +1,10 @@
 package com.example.eleicao_service.feature.usuario.service.impl;
 
+import com.example.eleicao_service.core.handler.exception.AcessoNegadoException;
 import com.example.eleicao_service.core.handler.exception.EntidadeNaoEncontradaException;
 import com.example.eleicao_service.core.handler.exception.RegraNegocioException;
 import com.example.eleicao_service.feature.usuario.model.Perfil;
+import com.example.eleicao_service.feature.usuario.model.dto.ChefeUpdateSelfRequest;
 import com.example.eleicao_service.feature.usuario.model.dto.CriarChefeSecaoRequest;
 import com.example.eleicao_service.feature.usuario.model.dto.UsuarioResponse;
 import com.example.eleicao_service.feature.usuario.model.dto.UsuarioUpdateSelfRequest;
@@ -56,6 +58,36 @@ public class UsuarioServiceImpl implements UsuarioService {
         return toResponse(usuario);
     }
 
+    @Override
+    @Transactional
+    public UsuarioResponse atualizarMeusDadosChefe(String usernameLogado, ChefeUpdateSelfRequest request) {
+        UsuarioModel usuario = usuarioRepository.findByUsername(usernameLogado)
+                .orElseThrow(() -> new EntidadeNaoEncontradaException("Usuário não encontrado."));
+
+        if (!usuario.possuiPerfil(Perfil.CHEFE_SECAO)) {
+            throw new AcessoNegadoException("Apenas chefes de seção podem alterar estes dados.");
+        }
+
+        String cpf = request.cpfLimpo();
+        if (!usuario.getCpf().equals(cpf) && usuarioRepository.existsByCpf(cpf)) {
+            throw new RegraNegocioException("CPF já cadastrado.");
+        }
+
+        if (!usuario.getUsername().equals(request.username()) && usuarioRepository.existsByUsername(request.username())) {
+            throw new RegraNegocioException("Username já está em uso.");
+        }
+
+        usuario.setNome(request.nome());
+        usuario.setCpf(cpf);
+        usuario.setUsername(request.username());
+        if (request.novaSenha() != null && !request.novaSenha().isBlank()) {
+            usuario.setSenha(passwordEncoder.encode(request.novaSenha()));
+        }
+
+        usuarioRepository.save(usuario);
+        return toResponse(usuario);
+    }
+    
     @Override
     @Transactional
     public UsuarioResponse atualizarMeusDados(String usernameLogado, UsuarioUpdateSelfRequest request) {

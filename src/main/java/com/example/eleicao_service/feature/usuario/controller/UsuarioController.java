@@ -1,5 +1,6 @@
 package com.example.eleicao_service.feature.usuario.controller;
 
+import com.example.eleicao_service.feature.usuario.model.dto.ChefeUpdateSelfRequest;
 import com.example.eleicao_service.feature.usuario.model.dto.CriarChefeSecaoRequest;
 import com.example.eleicao_service.feature.usuario.model.dto.UsuarioResponse;
 import com.example.eleicao_service.feature.usuario.model.dto.UsuarioUpdateSelfRequest;
@@ -38,6 +39,20 @@ public interface UsuarioController {
     })
     @GetMapping("/me")
     ResponseEntity<UsuarioResponse> meuPerfil(Authentication authentication);
+
+
+    @Operation(summary = "Editar meus dados sendo Chefe de Seção", description = "Permite ao chefe editar nome, cpf, username e senha.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Dados atualizados com sucesso"),
+            @ApiResponse(responseCode = "400", description = "Dados inválidos na requisição", content = @Content),
+            @ApiResponse(responseCode = "401", description = "Não autenticado", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Acesso negado (requer perfil CHEFE_SECAO)", content = @Content),
+            @ApiResponse(responseCode = "404", description = "Usuário não encontrado", content = @Content),
+            @ApiResponse(responseCode = "409", description = "CPF ou username já está em uso por outro usuário", content = @Content)
+    })
+    @PreAuthorize("hasRole('CHEFE_SECAO')")
+    @PutMapping("/chefe/me")
+    ResponseEntity<UsuarioResponse> atualizarMeusDadosChefe(Authentication authentication, @Valid @RequestBody ChefeUpdateSelfRequest request);
 
     @Operation(summary = "Editar meus dados", description = "Permite ao usuário alterar username e senha. Nome e CPF só podem ser alterados pelo Chefe da Seção.")
     @ApiResponses({

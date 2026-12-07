@@ -1,8 +1,10 @@
 package com.example.eleicao_service.feature.usuario.service.impl;
 
+import com.example.eleicao_service.core.handler.exception.AcessoNegadoException;
 import com.example.eleicao_service.core.handler.exception.EntidadeNaoEncontradaException;
 import com.example.eleicao_service.core.handler.exception.RegraNegocioException;
 import com.example.eleicao_service.feature.usuario.model.Perfil;
+import com.example.eleicao_service.feature.usuario.model.dto.ChefeUpdateSelfRequest;
 import com.example.eleicao_service.feature.usuario.model.dto.CriarChefeSecaoRequest;
 import com.example.eleicao_service.feature.usuario.model.dto.UsuarioResponse;
 import com.example.eleicao_service.feature.usuario.model.dto.UsuarioUpdateSelfRequest;
@@ -142,6 +144,85 @@ class UsuarioServiceImplTest {
         when(usuarioRepository.findByUsername("fantasma")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.buscarMeuPerfil("fantasma"))
+                .isInstanceOf(EntidadeNaoEncontradaException.class);
+    }
+
+    @Test
+    void atualizarMeusDadosChefe_alteraNomeCpfUsernameESenhaComCpfSemPontuacao() {
+        UsuarioModel chefe = usuario(1L, Perfil.CHEFE_SECAO);
+        when(usuarioRepository.findByUsername("user1")).thenReturn(Optional.of(chefe));
+        when(passwordEncoder.encode("nova123")).thenReturn("HASH-NOVA");
+
+        UsuarioResponse resposta = service.atualizarMeusDadosChefe(
+                "user1", new ChefeUpdateSelfRequest("Novo Nome", "529.982.247-25", "novo_chefe", "nova123"));
+
+        assertThat(resposta.nome()).isEqualTo("Novo Nome");
+        assertThat(resposta.cpf()).isEqualTo("52998224725");
+        assertThat(resposta.username()).isEqualTo("novo_chefe");
+        assertThat(chefe.getSenha()).isEqualTo("HASH-NOVA");
+        verify(usuarioRepository).save(chefe);
+    }
+
+    @Test
+    void atualizarMeusDadosChefe_mantendoCpfEUsernameSemNovaSenhaNaoAcusaDuplicidadeEMantemSenha() {
+        UsuarioModel chefe = usuario(1L, Perfil.CHEFE_SECAO);
+        chefe.setCpf("52998224725");
+        when(usuarioRepository.findByUsername("user1")).thenReturn(Optional.of(chefe));
+
+        UsuarioResponse resposta = service.atualizarMeusDadosChefe(
+                "user1", new ChefeUpdateSelfRequest("Nome Atualizado", "529.982.247-25", "user1", ""));
+
+        assertThat(resposta.nome()).isEqualTo("Nome Atualizado");
+        assertThat(chefe.getSenha()).isEqualTo("hash");
+        verify(usuarioRepository, never()).existsByCpf(anyString());
+        verify(usuarioRepository, never()).existsByUsername(anyString());
+        verifyNoInteractions(passwordEncoder);
+        verify(usuarioRepository).save(chefe);
+    }
+
+    @Test
+    void atualizarMeusDadosChefe_impedeCpfDeOutroUsuario() {
+        UsuarioModel chefe = usuario(1L, Perfil.CHEFE_SECAO);
+        when(usuarioRepository.findByUsername("user1")).thenReturn(Optional.of(chefe));
+        when(usuarioRepository.existsByCpf("52998224725")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.atualizarMeusDadosChefe(
+                "user1", new ChefeUpdateSelfRequest("Ana", "52998224725", "user1", null)))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessageContaining("CPF");
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    void atualizarMeusDadosChefe_impedeUsernameDeOutroUsuario() {
+        UsuarioModel chefe = usuario(1L, Perfil.CHEFE_SECAO);
+        when(usuarioRepository.findByUsername("user1")).thenReturn(Optional.of(chefe));
+        when(usuarioRepository.existsByUsername("ocupado")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.atualizarMeusDadosChefe(
+                "user1", new ChefeUpdateSelfRequest("Ana", chefe.getCpf(), "ocupado", null)))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessageContaining("Username");
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    void atualizarMeusDadosChefe_impedeUsuarioSemPerfilChefe() {
+        UsuarioModel eleitor = usuario(1L, Perfil.ELEITOR);
+        when(usuarioRepository.findByUsername("user1")).thenReturn(Optional.of(eleitor));
+
+        assertThatThrownBy(() -> service.atualizarMeusDadosChefe(
+                "user1", new ChefeUpdateSelfRequest("Ana", "52998224725", "user1", null)))
+                .isInstanceOf(AcessoNegadoException.class);
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    void atualizarMeusDadosChefe_falhaQuandoUsuarioNaoExiste() {
+        when(usuarioRepository.findByUsername("fantasma")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.atualizarMeusDadosChefe(
+                "fantasma", new ChefeUpdateSelfRequest("Ana", "52998224725", "ana", null)))
                 .isInstanceOf(EntidadeNaoEncontradaException.class);
     }
 }

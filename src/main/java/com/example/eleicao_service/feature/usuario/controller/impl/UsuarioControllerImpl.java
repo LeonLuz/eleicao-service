@@ -1,6 +1,7 @@
 package com.example.eleicao_service.feature.usuario.controller.impl;
 
 import com.example.eleicao_service.feature.usuario.controller.UsuarioController;
+import com.example.eleicao_service.feature.usuario.model.dto.ChefeUpdateSelfRequest;
 import com.example.eleicao_service.feature.usuario.model.dto.CriarChefeSecaoRequest;
 import com.example.eleicao_service.feature.usuario.model.dto.UsuarioResponse;
 import com.example.eleicao_service.feature.usuario.model.dto.UsuarioUpdateSelfRequest;
@@ -27,6 +28,12 @@ public class UsuarioControllerImpl implements UsuarioController {
     @Override
     public ResponseEntity<UsuarioResponse> meuPerfil(Authentication authentication) {
         return ResponseEntity.ok(usuarioService.buscarMeuPerfil(authentication.getName()));
+    }
+
+    @Override
+    @PreAuthorize("hasRole('CHEFE_SECAO')")
+    public ResponseEntity<UsuarioResponse> atualizarMeusDadosChefe(Authentication authentication, ChefeUpdateSelfRequest request) {
+        return ResponseEntity.ok(usuarioService.atualizarMeusDadosChefe(authentication.getName(), request));
     }
 
     @Override
